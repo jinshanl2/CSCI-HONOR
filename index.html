@@ -1,0 +1,542 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NYC Sugary Drinks & Uncontrolled Diabetes (A1C > 9%) Dashboard</title>
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --success: #16a34a;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 1260px; margin: 0 auto; }
+    header {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .badge {
+      display: inline-block; background: #dbeafe; color: #1e40af; font-size: 12px;
+      font-weight: 600; padding: 4px 10px; border-radius: 999px; margin-bottom: 8px;
+    }
+    h1 { margin: 0 0 6px 0; font-size: 24px; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .section-label {
+      font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--accent); margin: 26px 0 10px 2px;
+    }
+    .controls {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 20px; margin-bottom: 20px;
+    }
+    .control-group label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; }
+    select {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 14px; background: #fff; color: var(--text); cursor: pointer;
+    }
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px;
+    }
+    .kpi-title { font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+    .kpi-value { font-size: 28px; font-weight: 700; color: var(--text); }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .grid-2 {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;
+    }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .chart-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .chart-title { font-size: 16px; font-weight: 600; margin: 0 0 4px 0; }
+    .chart-desc { font-size: 13px; color: var(--muted); margin: 0 0 12px 0; line-height: 1.4; }
+    .full-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; margin-bottom: 20px;
+    }
+    .rec-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;
+      margin-bottom: 20px;
+    }
+    .rec-card {
+      background: var(--card); border: 1px solid var(--border); border-top: 4px solid var(--accent);
+      border-radius: 10px; padding: 16px;
+    }
+    .rec-card h4 { margin: 0 0 8px 0; font-size: 15px; color: var(--text); }
+    .rec-card ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .rec-card li { margin-bottom: 6px; }
+    .insight-box {
+      background: #eff6ff; border-left: 4px solid var(--accent); padding: 14px 18px;
+      border-radius: 8px; font-size: 14px; line-height: 1.6; color: #1e3a8a; margin-bottom: 20px;
+    }
+    footer { font-size: 12px; color: var(--muted); text-align: center; margin-top: 24px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <span class="badge">FYS (First Year Seminar) • Fall 2026 • Societal Issue Visualization Project</span>
+    <h1>Sugary Drink Consumption &amp; Uncontrolled Diabetes (A1C &gt; 9%) Across NYC</h1>
+    <p class="subtitle">
+      Integrating neighborhood-level surveillance (2020–2022) with historical, socioeconomic, racial/ethnic, and youth trends (NYC Vital Signs) to guide equitable public health decisions.
+    </p>
+  </header>
+
+  <!-- PART 1: SPATIAL & NEIGHBORHOOD ANALYSIS -->
+  <div class="section-label">Part 1: Neighborhood &amp; Borough Spatial Disparities (2020–2022)</div>
+
+  <section class="controls">
+    <div class="control-group">
+      <label for="boroughSelect">1. Filter by NYC Borough</label>
+      <select id="boroughSelect">
+        <option value="ALL">All NYC Boroughs (34 UHF Neighborhoods)</option>
+        <option value="Bronx">Bronx</option>
+        <option value="Brooklyn">Brooklyn</option>
+        <option value="Manhattan">Manhattan</option>
+        <option value="Queens">Queens</option>
+        <option value="Staten Island">Staten Island</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="metricSelect">2. Primary Metric &amp; Sort Order</label>
+      <select id="metricSelect">
+        <option value="Sugary_Pct">Sugary Drink Consumption (% Adults, 2020)</option>
+        <option value="A1C_Pct">Very High Blood Sugar / A1C &gt; 9% (% Adults, 2022)</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="neighborhoodSelect">3. Spotlight Specific Neighborhood</label>
+      <select id="neighborhoodSelect">
+        <option value="NONE">-- Select a Neighborhood to Highlight --</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="kpis">
+    <div class="kpi-card">
+      <div class="kpi-title">Avg. Sugary Drink Consumption</div>
+      <div class="kpi-value" id="kpiSugary">22.3%</div>
+      <div class="kpi-sub" id="kpiSugarySub">NYC Citywide Baseline (1,430,000 adults)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Avg. Very High Blood Sugar (A1C &gt; 9%)</div>
+      <div class="kpi-value" id="kpiA1C">13.9%</div>
+      <div class="kpi-sub" id="kpiA1CSub">NYC Citywide Baseline (86,768 adults)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Neighborhood Correlation (r)</div>
+      <div class="kpi-value" style="color: #2563eb;">r = 0.79</div>
+      <div class="kpi-sub">Strong positive correlation across 34 UHF areas</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Highest-Need Neighborhood in View</div>
+      <div class="kpi-value" id="kpiTopName" style="font-size: 20px; padding-top: 6px;">Northeast Bronx</div>
+      <div class="kpi-sub" id="kpiTopSub">37.9% Sugary Drinks | 15.1% A1C &gt; 9%</div>
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <h3 class="chart-title">Correlation: Sugary Drinks vs. High Blood Sugar (A1C &gt; 9%)</h3>
+      <p class="chart-desc">Each point represents a NYC UHF34 neighborhood. Hover for details or use dropdowns to filter.</p>
+      <div id="scatterChart" style="height: 380px;"></div>
+    </div>
+    <div class="chart-card">
+      <h3 class="chart-title">Borough-Level Comparison (2020 vs. 2022)</h3>
+      <p class="chart-desc">Comparing adult sugary beverage intake against uncontrolled diabetes prevalence by borough.</p>
+      <div id="boroughChart" style="height: 380px;"></div>
+    </div>
+  </div>
+
+  <div class="full-card">
+    <h3 class="chart-title" id="barTitle">Neighborhood Ranking by Sugary Drink Consumption (%)</h3>
+    <p class="chart-desc">Dashed lines represent NYC citywide averages (22.3% Sugary Drinks; 13.9% A1C &gt; 9%). Note: Neighborhood Health Action Centers are located in South Bronx, East/Central Harlem, and North/Central Brooklyn.</p>
+    <div id="barChart" style="height: 460px;"></div>
+  </div>
+
+  <!-- PART 2: DEMOGRAPHIC, INCOME, YOUTH & HISTORICAL TRENDS (NYC VITAL SIGNS) -->
+  <div class="section-label">Part 2: Who Is Most Affected? Historical Trends &amp; Demographic Inequities (NYC Vital Signs)</div>
+
+  <section class="controls" style="grid-template-columns: 1fr 2fr;">
+    <div class="control-group">
+      <label for="demoSelect">4. Explore Equity Dimension (NYC Vital Signs)</label>
+      <select id="demoSelect">
+        <option value="race_trend">Adult Trends by Race/Ethnicity (2007–2015)</option>
+        <option value="income_trend">Adult Trends by Household Poverty / FPL (2007–2015)</option>
+        <option value="youth_race">Youth &amp; Children by Race/Ethnicity (Ages 0–5, 6–12, High School)</option>
+      </select>
+    </div>
+    <div class="insight-box" id="demoInsight" style="margin-bottom: 0; display: flex; align-items: center;">
+      <div>
+        <strong>Equity Context:</strong> Sugary beverages contribute over <strong>45% of daily added sugar intake</strong>, and a single 20-oz bottle can exceed the entire daily recommended limit. Targeted advertising and retail density disproportionately affect low-income neighborhoods and communities of color.
+      </div>
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <h3 class="chart-title">NYC Citywide Adult Trend vs. Policy Goal (2007–2015)</h3>
+      <p class="chart-desc">Adult consumption declined from 36% (2007) to 23% (2013), then plateaued at 24% (2015)—short of the 19% Take Care NY 2020 goal.</p>
+      <div id="cityTrendChart" style="height: 360px;"></div>
+    </div>
+    <div class="chart-card">
+      <h3 class="chart-title" id="demoChartTitle">Adult Sugary Drink Consumption by Race/Ethnicity (2007–2015)</h3>
+      <p class="chart-desc" id="demoChartDesc">Black (34%) and Latino (30%) adults consume 1+ sugary drinks daily at roughly twice the rate of White (15%) and Asian/PI (15%) adults.</p>
+      <div id="demoChart" style="height: 360px;"></div>
+    </div>
+  </div>
+
+  <!-- PART 3: STAKEHOLDER RECOMMENDATIONS -->
+  <div class="section-label">Part 3: Evidence-Based Recommendations for Decision Makers (NYC DOHMH Vital Signs)</div>
+  <div class="rec-grid">
+    <div class="rec-card">
+      <h4>1. Retailers &amp; Restaurants</h4>
+      <ul>
+        <li>Adjust pricing strategies to make healthier beverages (like water/seltzer) more affordable than sugary drinks.</li>
+        <li>Offer smaller portion sizes at lower cost and include only healthy beverages in children's meals.</li>
+        <li>Place sugary drinks above young children's eye level and reduce targeted neighborhood advertising.</li>
+      </ul>
+    </div>
+    <div class="rec-card" style="border-top-color: #16a34a;">
+      <h4>2. Schools &amp; Child Care Centers</h4>
+      <ul>
+        <li>Enforce sugary drink-free environments at all school events, activities, and fundraisers.</li>
+        <li>Provide hands-on nutrition education to students and caregivers on hidden sugars.</li>
+        <li>Eliminate sugary drink sponsorships and branding on campuses.</li>
+      </ul>
+    </div>
+    <div class="rec-card" style="border-top-color: #d97706;">
+      <h4>3. Health Care &amp; Dental Providers</h4>
+      <ul>
+        <li>Screen patients for daily sugary drink habits and counsel on replacing them with free NYC tap water.</li>
+        <li>Lead by example by stocking only healthy beverages in hospitals and clinics.</li>
+      </ul>
+    </div>
+    <div class="rec-card" style="border-top-color: #7c3aed;">
+      <h4>4. Community Leaders &amp; Policy Makers</h4>
+      <ul>
+        <li>Focus Neighborhood Health Action Center resources on high-burden areas (Bronx, Harlem, Central/East Brooklyn).</li>
+        <li>Ensure free drinking water access in public spaces and avoid brand sponsorships tied to sugary drinks.</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    Data Sources: NYC Environment &amp; Health Data Portal (Sugary Drink Consumption 2020, UHF34; Adults with Very High Blood Sugar A1C &gt; 9% 2022, UHF42 aggregated to UHF34), NYC DOHMH Epi Data Brief #146, &amp; NYC Vital Signs Vol. 16, No. 4 (July 2017: Community Health Survey 2007–2015, YRBS 2013/2015, CCHS 2009, CHEWDS 2015).
+  </footer>
+</div>
+
+<script>
+  const boroughData = [{"Borough": "Bronx", "Sugary_Pct": 33.0, "Sugary_Num": 338000, "A1C_Pct": 16.5, "A1C_Num": 19712}, {"Borough": "Brooklyn", "Sugary_Pct": 22.0, "Sugary_Num": 426000, "A1C_Pct": 14.4, "A1C_Num": 25805}, {"Borough": "Manhattan", "Sugary_Pct": 17.5, "Sugary_Num": 232000, "A1C_Pct": 13.1, "A1C_Num": 11380}, {"Borough": "Queens", "Sugary_Pct": 20.4, "Sugary_Num": 361000, "A1C_Pct": 13.0, "A1C_Num": 26116}, {"Borough": "Staten Island", "Sugary_Pct": 20.4, "Sugary_Num": 74000, "A1C_Pct": 10.4, "A1C_Num": 3692}];
+  const neighborhoodData = [{"GeoID": 101, "Borough": "Bronx", "Geography": "Kingsbridge - Riverdale", "Sugary_Pct": 25.7, "Sugary_Num": 18000, "A1C_Pct": 13.3, "A1C_Num": 753, "Sub_Neighborhoods": "Kingsbridge - Riverdale"}, {"GeoID": 102, "Borough": "Bronx", "Geography": "Northeast Bronx", "Sugary_Pct": 37.9, "Sugary_Num": 54000, "A1C_Pct": 15.1, "A1C_Num": 2523, "Sub_Neighborhoods": "Northeast Bronx"}, {"GeoID": 103, "Borough": "Bronx", "Geography": "Fordham - Bronx Pk", "Sugary_Pct": 33.2, "Sugary_Num": 61000, "A1C_Pct": 17.4, "A1C_Num": 3392, "Sub_Neighborhoods": "Fordham - Bronx Pk"}, {"GeoID": 104, "Borough": "Bronx", "Geography": "Pelham - Throgs Neck", "Sugary_Pct": 34.4, "Sugary_Num": 77000, "A1C_Pct": 15.6, "A1C_Num": 4134, "Sub_Neighborhoods": "Pelham - Throgs Neck"}, {"GeoID": 105106107, "Borough": "Bronx", "Geography": "South Bronx", "Sugary_Pct": 30.2, "Sugary_Num": 116000, "A1C_Pct": 17.5, "A1C_Num": 8910, "Sub_Neighborhoods": "Crotona - Tremont, High Bridge - Morrisania, Hunts Point - Mott Haven"}, {"GeoID": 201, "Borough": "Brooklyn", "Geography": "Greenpoint", "Sugary_Pct": 23.2, "Sugary_Num": 23000, "A1C_Pct": 13.1, "A1C_Num": 678, "Sub_Neighborhoods": "Greenpoint"}, {"GeoID": 202, "Borough": "Brooklyn", "Geography": "Downtown - Heights - Slope", "Sugary_Pct": 10.3, "Sugary_Num": 18000, "A1C_Pct": 13.3, "A1C_Num": 1125, "Sub_Neighborhoods": "Downtown - Heights - Slope"}, {"GeoID": 203, "Borough": "Brooklyn", "Geography": "Bedford Stuyvesant - Crown Heights", "Sugary_Pct": 27.2, "Sugary_Num": 65000, "A1C_Pct": 16.9, "A1C_Num": 4036, "Sub_Neighborhoods": "Bedford Stuyvesant - Crown Heights"}, {"GeoID": 204, "Borough": "Brooklyn", "Geography": "East New York", "Sugary_Pct": 31.9, "Sugary_Num": 42000, "A1C_Pct": 17.1, "A1C_Num": 2989, "Sub_Neighborhoods": "East New York"}, {"GeoID": 205, "Borough": "Brooklyn", "Geography": "Sunset Park", "Sugary_Pct": 19.0, "Sugary_Num": 18000, "A1C_Pct": 12.8, "A1C_Num": 1283, "Sub_Neighborhoods": "Sunset Park"}, {"GeoID": 206, "Borough": "Brooklyn", "Geography": "Borough Park", "Sugary_Pct": 14.8, "Sugary_Num": 35000, "A1C_Pct": 12.3, "A1C_Num": 2512, "Sub_Neighborhoods": "Borough Park"}, {"GeoID": 207, "Borough": "Brooklyn", "Geography": "East Flatbush - Flatbush", "Sugary_Pct": 24.1, "Sugary_Num": 55000, "A1C_Pct": 17.1, "A1C_Num": 4368, "Sub_Neighborhoods": "East Flatbush - Flatbush"}, {"GeoID": 208, "Borough": "Brooklyn", "Geography": "Canarsie - Flatlands", "Sugary_Pct": 32.0, "Sugary_Num": 49000, "A1C_Pct": 15.0, "A1C_Num": 2734, "Sub_Neighborhoods": "Canarsie - Flatlands"}, {"GeoID": 209, "Borough": "Brooklyn", "Geography": "Bensonhurst - Bay Ridge", "Sugary_Pct": 17.3, "Sugary_Num": 28000, "A1C_Pct": 10.7, "A1C_Num": 1509, "Sub_Neighborhoods": "Bensonhurst - Bay Ridge"}, {"GeoID": 210, "Borough": "Brooklyn", "Geography": "Coney Island - Sheepshead Bay", "Sugary_Pct": 16.9, "Sugary_Num": 38000, "A1C_Pct": 10.7, "A1C_Num": 2321, "Sub_Neighborhoods": "Coney Island - Sheepshead Bay"}, {"GeoID": 211, "Borough": "Brooklyn", "Geography": "Williamsburg - Bushwick", "Sugary_Pct": 34.7, "Sugary_Num": 53000, "A1C_Pct": 16.2, "A1C_Num": 2250, "Sub_Neighborhoods": "Williamsburg - Bushwick"}, {"GeoID": 301, "Borough": "Manhattan", "Geography": "Washington Heights", "Sugary_Pct": 24.7, "Sugary_Num": 49000, "A1C_Pct": 15.5, "A1C_Num": 3367, "Sub_Neighborhoods": "Washington Heights"}, {"GeoID": 302, "Borough": "Manhattan", "Geography": "Central Harlem - Morningside Heights", "Sugary_Pct": 31.9, "Sugary_Num": 38000, "A1C_Pct": 16.2, "A1C_Num": 1988, "Sub_Neighborhoods": "Central Harlem - Morningside Heights"}, {"GeoID": 303, "Borough": "Manhattan", "Geography": "East Harlem", "Sugary_Pct": 28.8, "Sugary_Num": 23000, "A1C_Pct": 16.1, "A1C_Num": 1700, "Sub_Neighborhoods": "East Harlem"}, {"GeoID": 304, "Borough": "Manhattan", "Geography": "Upper West Side", "Sugary_Pct": 11.4, "Sugary_Num": 21000, "A1C_Pct": 10.4, "A1C_Num": 879, "Sub_Neighborhoods": "Upper West Side"}, {"GeoID": 305307, "Borough": "Manhattan", "Geography": "Upper East Side-Gramercy", "Sugary_Pct": 12.5, "Sugary_Num": 39000, "A1C_Pct": 9.4, "A1C_Num": 1003, "Sub_Neighborhoods": "Upper East Side, Gramercy Park - Murray Hill"}, {"GeoID": 306308, "Borough": "Manhattan", "Geography": "Chelsea-Village", "Sugary_Pct": 13.2, "Sugary_Num": 27000, "A1C_Pct": 11.3, "A1C_Num": 956, "Sub_Neighborhoods": "Chelsea - Clinton, Greenwich Village - SoHo"}, {"GeoID": 309310, "Borough": "Manhattan", "Geography": "Union Square-Lower Manhattan", "Sugary_Pct": 14.6, "Sugary_Num": 31000, "A1C_Pct": 10.0, "A1C_Num": 1487, "Sub_Neighborhoods": "Union Square - Lower East Side, Lower Manhattan"}, {"GeoID": 401, "Borough": "Queens", "Geography": "Long Island City - Astoria", "Sugary_Pct": 17.6, "Sugary_Num": 29000, "A1C_Pct": 13.7, "A1C_Num": 1630, "Sub_Neighborhoods": "Long Island City - Astoria"}, {"GeoID": 402, "Borough": "Queens", "Geography": "West Queens", "Sugary_Pct": 23.7, "Sugary_Num": 88000, "A1C_Pct": 13.8, "A1C_Num": 5225, "Sub_Neighborhoods": "West Queens"}, {"GeoID": 403, "Borough": "Queens", "Geography": "Flushing - Clearview", "Sugary_Pct": 15.3, "Sugary_Num": 32000, "A1C_Pct": 8.5, "A1C_Num": 2099, "Sub_Neighborhoods": "Flushing - Clearview"}, {"GeoID": 405, "Borough": "Queens", "Geography": "Ridgewood - Forest Hills", "Sugary_Pct": 21.0, "Sugary_Num": 42000, "A1C_Pct": 10.6, "A1C_Num": 1636, "Sub_Neighborhoods": "Ridgewood - Forest Hills"}, {"GeoID": 407, "Borough": "Queens", "Geography": "Southwest Queens", "Sugary_Pct": 17.7, "Sugary_Num": 36000, "A1C_Pct": 14.5, "A1C_Num": 4450, "Sub_Neighborhoods": "Southwest Queens"}, {"GeoID": 408, "Borough": "Queens", "Geography": "Jamaica", "Sugary_Pct": 24.8, "Sugary_Num": 53000, "A1C_Pct": 15.2, "A1C_Num": 5511, "Sub_Neighborhoods": "Jamaica"}, {"GeoID": 409, "Borough": "Queens", "Geography": "Southeast Queens", "Sugary_Pct": 21.9, "Sugary_Num": 34000, "A1C_Pct": 13.8, "A1C_Num": 2910, "Sub_Neighborhoods": "Southeast Queens"}, {"GeoID": 410, "Borough": "Queens", "Geography": "Rockaways", "Sugary_Pct": 26.1, "Sugary_Num": 21000, "A1C_Pct": 16.1, "A1C_Num": 1430, "Sub_Neighborhoods": "Rockaways"}, {"GeoID": 404406, "Borough": "Queens", "Geography": "Bayside Little Neck-Fresh Meadows", "Sugary_Pct": 11.4, "Sugary_Num": 16000, "A1C_Pct": 8.6, "A1C_Num": 1225, "Sub_Neighborhoods": "Bayside - Little Neck, Fresh Meadows"}, {"GeoID": 501502, "Borough": "Staten Island", "Geography": "Northern SI", "Sugary_Pct": 27.6, "Sugary_Num": 40000, "A1C_Pct": 12.8, "A1C_Num": 1936, "Sub_Neighborhoods": "Port Richmond, Stapleton - St. George"}, {"GeoID": 503504, "Borough": "Staten Island", "Geography": "Southern SI", "Sugary_Pct": 15.7, "Sugary_Num": 35000, "A1C_Pct": 8.6, "A1C_Num": 1756, "Sub_Neighborhoods": "Willowbrook, South Beach - Tottenville"}];
+
+  const boroughColors = {
+    "Bronx": "#dc2626",
+    "Brooklyn": "#2563eb",
+    "Manhattan": "#16a34a",
+    "Queens": "#d97706",
+    "Staten Island": "#7c3aed"
+  };
+
+  const boroughSelect = document.getElementById("boroughSelect");
+  const metricSelect = document.getElementById("metricSelect");
+  const neighborhoodSelect = document.getElementById("neighborhoodSelect");
+  const demoSelect = document.getElementById("demoSelect");
+
+  function populateNeighborhoodDropdown(filtered) {
+    const current = neighborhoodSelect.value;
+    neighborhoodSelect.innerHTML = '<option value="NONE">-- Select a Neighborhood to Highlight --</option>';
+    const sorted = [...filtered].sort((a, b) => a.Geography.localeCompare(b.Geography));
+    sorted.forEach(d => {
+      const opt = document.createElement("option");
+      opt.value = d.Geography;
+      opt.textContent = `${d.Geography} (${d.Borough})`;
+      neighborhoodSelect.appendChild(opt);
+    });
+    if ([...neighborhoodSelect.options].some(o => o.value === current)) {
+      neighborhoodSelect.value = current;
+    }
+  }
+
+  function updatePart1() {
+    const selectedBorough = boroughSelect.value;
+    const selectedMetric = metricSelect.value;
+    const spotlight = neighborhoodSelect.value;
+
+    const filtered = selectedBorough === "ALL"
+      ? neighborhoodData
+      : neighborhoodData.filter(d => d.Borough === selectedBorough);
+
+    if (selectedBorough === "ALL") {
+      document.getElementById("kpiSugary").textContent = "22.3%";
+      document.getElementById("kpiSugarySub").textContent = "NYC Citywide Baseline (1,430,000 adults)";
+      document.getElementById("kpiA1C").textContent = "13.9%";
+      document.getElementById("kpiA1CSub").textContent = "NYC Citywide Baseline (86,768 adults)";
+    } else {
+      const bRow = boroughData.find(b => b.Borough === selectedBorough);
+      document.getElementById("kpiSugary").textContent = bRow.Sugary_Pct.toFixed(1) + "%";
+      document.getElementById("kpiSugarySub").textContent = `${selectedBorough} Average (${bRow.Sugary_Num.toLocaleString()} adults)`;
+      document.getElementById("kpiA1C").textContent = bRow.A1C_Pct.toFixed(1) + "%";
+      document.getElementById("kpiA1CSub").textContent = `${selectedBorough} Average (${bRow.A1C_Num.toLocaleString()} adults)`;
+    }
+
+    const topItem = [...filtered].sort((a, b) => b[selectedMetric] - a[selectedMetric])[0];
+    if (topItem) {
+      document.getElementById("kpiTopName").textContent = topItem.Geography;
+      document.getElementById("kpiTopSub").textContent = `${topItem.Sugary_Pct}% Sugary Drinks | ${topItem.A1C_Pct}% A1C > 9%`;
+    }
+
+    // 1. Scatter Plot
+    const scatterTraces = [];
+    const boroughs = ["Bronx", "Brooklyn", "Manhattan", "Queens", "Staten Island"];
+    boroughs.forEach(b => {
+      const pts = filtered.filter(d => d.Borough === b);
+      if (pts.length === 0) return;
+      scatterTraces.push({
+        x: pts.map(d => d.Sugary_Pct),
+        y: pts.map(d => d.A1C_Pct),
+        hovertext: pts.map(d => `<b>${d.Geography}</b> (${d.Borough})<br>Sugary Drinks: ${d.Sugary_Pct}%<br>A1C > 9%: ${d.A1C_Pct}%`),
+        hoverinfo: "text",
+        mode: "markers",
+        name: b,
+        marker: {
+          size: pts.map(d => d.Geography === spotlight ? 18 : 11),
+          color: boroughColors[b],
+          line: {
+            width: pts.map(d => d.Geography === spotlight ? 3 : 1),
+            color: pts.map(d => d.Geography === spotlight ? "#0f172a" : "#ffffff")
+          }
+        }
+      });
+    });
+
+    Plotly.newPlot("scatterChart", scatterTraces, {
+      margin: { t: 20, r: 20, b: 50, l: 55 },
+      xaxis: { title: "Adults Consuming Sugary Drinks (%)", range: [8, 41], gridcolor: "#f1f5f9" },
+      yaxis: { title: "Adults with A1C > 9% (%)", range: [7, 20], gridcolor: "#f1f5f9" },
+      legend: { orientation: "h", y: -0.2 },
+      hovermode: "closest"
+    }, { responsive: true });
+
+    // 2. Borough Grouped Bar Chart
+    const bSorted = [...boroughData].sort((a, b) => b.Sugary_Pct - a.Sugary_Pct);
+    Plotly.newPlot("boroughChart", [
+      {
+        x: bSorted.map(d => d.Borough),
+        y: bSorted.map(d => d.Sugary_Pct),
+        name: "Sugary Drink Consumption (2020)",
+        type: "bar",
+        marker: {
+          color: bSorted.map(d => selectedBorough === "ALL" || d.Borough === selectedBorough ? "#3b82f6" : "#cbd5e1")
+        },
+        text: bSorted.map(d => d.Sugary_Pct + "%"),
+        textposition: "outside"
+      },
+      {
+        x: bSorted.map(d => d.Borough),
+        y: bSorted.map(d => d.A1C_Pct),
+        name: "Very High Blood Sugar A1C > 9% (2022)",
+        type: "bar",
+        marker: {
+          color: bSorted.map(d => selectedBorough === "ALL" || d.Borough === selectedBorough ? "#ef4444" : "#e2e8f0")
+        },
+        text: bSorted.map(d => d.A1C_Pct + "%"),
+        textposition: "outside"
+      }
+    ], {
+      barmode: "group",
+      margin: { t: 25, r: 20, b: 45, l: 50 },
+      yaxis: { title: "Percentage of Adults (%)", range: [0, 39], gridcolor: "#f1f5f9" },
+      legend: { orientation: "h", y: -0.18 }
+    }, { responsive: true });
+
+    // 3. Full Neighborhood Ranking Bar Chart
+    const sortedNeigh = [...filtered].sort((a, b) => b[selectedMetric] - a[selectedMetric]);
+    const metricLabel = selectedMetric === "Sugary_Pct"
+      ? "Sugary Drink Consumption (%)"
+      : "Very High Blood Sugar / A1C > 9% (%)";
+    const cityRef = selectedMetric === "Sugary_Pct" ? 22.3 : 13.9;
+
+    document.getElementById("barTitle").textContent = `Neighborhood Ranking by ${metricLabel}`;
+
+    Plotly.newPlot("barChart", [{
+      x: sortedNeigh.map(d => d.Geography),
+      y: sortedNeigh.map(d => d[selectedMetric]),
+      type: "bar",
+      marker: {
+        color: sortedNeigh.map(d => d.Geography === spotlight ? "#0f172a" : boroughColors[d.Borough])
+      },
+      text: sortedNeigh.map(d => d[selectedMetric] + "%"),
+      textposition: "outside",
+      hovertext: sortedNeigh.map(d =>
+        `<b>${d.Geography}</b> (${d.Borough})<br>Sugary Drinks: ${d.Sugary_Pct}%<br>A1C > 9%: ${d.A1C_Pct}%<br>UHF42 Sub-areas: ${d.Sub_Neighborhoods}`
+      ),
+      hoverinfo: "text"
+    }], {
+      margin: { t: 25, r: 20, b: 145, l: 55 },
+      xaxis: { tickangle: -40, automargin: true },
+      yaxis: { title: metricLabel, range: [0, selectedMetric === "Sugary_Pct" ? 43 : 21], gridcolor: "#f1f5f9" },
+      shapes: [{
+        type: "line",
+        x0: -0.5, x1: sortedNeigh.length - 0.5,
+        y0: cityRef, y1: cityRef,
+        line: { color: "#0f172a", width: 2, dash: "dash" }
+      }],
+      annotations: [{
+        x: sortedNeigh.length - 1,
+        y: cityRef + (selectedMetric === "Sugary_Pct" ? 1.3 : 0.7),
+        text: `NYC Avg: ${cityRef}%`,
+        showarrow: false,
+        font: { size: 12, color: "#0f172a" }
+      }]
+    }, { responsive: true });
+  }
+
+  function renderCityTrend() {
+    const years = [2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015];
+    const pcts = [36, 33, 32, 30, 30, 28, 23, 23, 24];
+
+    Plotly.newPlot("cityTrendChart", [{
+      x: years,
+      y: pcts,
+      mode: "lines+markers+text",
+      name: "NYC Adults (1+ sugary drink/day)",
+      text: pcts.map(v => v + "%"),
+      textposition: "top center",
+      line: { color: "#0284c7", width: 3 },
+      marker: { size: 8, color: "#0284c7" }
+    }], {
+      margin: { t: 25, r: 20, b: 45, l: 50 },
+      xaxis: { dtick: 1, title: "Year (NYC Community Health Survey)" },
+      yaxis: { title: "% Adults Consuming 1+ Sugary Drinks/Day", range: [0, 42], gridcolor: "#f1f5f9" },
+      shapes: [{
+        type: "line",
+        x0: 2007, x1: 2015,
+        y0: 19, y1: 19,
+        line: { color: "#16a34a", width: 2.5, dash: "dash" }
+      }],
+      annotations: [{
+        x: 2011,
+        y: 16.5,
+        text: "Take Care New York 2020 Goal (19%)",
+        showarrow: false,
+        font: { size: 12, color: "#15803d", weight: "bold" }
+      }]
+    }, { responsive: true });
+  }
+
+  function updateDemoChart() {
+    const mode = demoSelect.value;
+    const years = [2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015];
+
+    if (mode === "race_trend") {
+      document.getElementById("demoChartTitle").textContent = "Adult Sugary Drink Consumption by Race/Ethnicity (2007–2015)";
+      document.getElementById("demoChartDesc").textContent = "Black (34%) and Latino (30%) adults consume sugary drinks at roughly double the rate of White (15%) and Asian/PI (15%) adults.";
+      document.getElementById("demoInsight").innerHTML = '<div><strong>Racial &amp; Ethnic Disparity:</strong> Even within the lowest income bracket (&lt;200% FPL), Black (41%) and Latino (31%) adults had higher consumption than White adults (23%)—highlighting the role of neighborhood retail environments and targeted marketing.</div>';
+
+      Plotly.newPlot("demoChart", [
+        { x: years, y: [48, 43, 47, 43, 40, 39, 35, 31, 34], name: "Black", mode: "lines+markers", line: { color: "#2563eb", width: 2.5 } },
+        { x: years, y: [50, 46, 40, 43, 42, 40, 32, 31, 30], name: "Latino", mode: "lines+markers", line: { color: "#d97706", width: 2.5 } },
+        { x: years, y: [28, 26, 24, 22, 22, 20, 17, 18, 15], name: "White", mode: "lines+markers", line: { color: "#0f172a", width: 2.5 } },
+        { x: years, y: [22, 22, 23, 17, 24, 21, 17, 16, 15], name: "Asian/PI", mode: "lines+markers", line: { color: "#0d9488", width: 2.5 } }
+      ], {
+        margin: { t: 20, r: 20, b: 45, l: 50 },
+        xaxis: { dtick: 2 },
+        yaxis: { title: "% Adults (1+ drink/day)", range: [0, 58], gridcolor: "#f1f5f9" },
+        legend: { orientation: "h", y: -0.2 }
+      }, { responsive: true });
+
+    } else if (mode === "income_trend") {
+      document.getElementById("demoChartTitle").textContent = "Adult Sugary Drink Consumption by Household Poverty (2007–2015)";
+      document.getElementById("demoChartDesc").textContent = "Low-income New Yorkers (<200% Federal Poverty Level) consistently report the highest daily intake (28% vs. 15% among ≥400% FPL).";
+      document.getElementById("demoInsight").innerHTML = '<div><strong>Socioeconomic Barrier:</strong> While sugary drink consumption declined across all income tiers since 2007, adults living below 200% of the Federal Poverty Level still consume sugary beverages at nearly twice the rate of high-income households (28% vs. 15%).</div>';
+
+      Plotly.newPlot("demoChart", [
+        { x: years, y: [43, 39, 38, 37, 36, 34, 28, 27, 28], name: "<200% FPL (Lowest Income)", mode: "lines+markers", line: { color: "#dc2626", width: 3 } },
+        { x: years, y: [38, 37, 35, 34, 32, 31, 24, 23, 25], name: "200% to <400% FPL", mode: "lines+markers", line: { color: "#d97706", width: 2.5 } },
+        { x: years, y: [29, 26, 25, 24, 21, 19, 17, 17, 15], name: "≥400% FPL (Highest Income)", mode: "lines+markers", line: { color: "#16a34a", width: 2.5 } }
+      ], {
+        margin: { t: 20, r: 20, b: 45, l: 50 },
+        xaxis: { dtick: 2 },
+        yaxis: { title: "% Adults (1+ drink/day)", range: [0, 52], gridcolor: "#f1f5f9" },
+        legend: { orientation: "h", y: -0.2 }
+      }, { responsive: true });
+
+    } else if (mode === "youth_race") {
+      document.getElementById("demoChartTitle").textContent = "Youth & Children Consuming 1+ Sugary Drinks/Day by Race (2015)";
+      document.getElementById("demoChartDesc").textContent = "Disparities begin in early childhood (ages 0–5) and peak in public high school (47% Black, 42% Latino vs. 29% White).";
+      document.getElementById("demoInsight").innerHTML = '<div><strong>Early-Life Trajectory:</strong> Among children ages 0–5, Black (28%) and Latino (31%) children consume sugary drinks at 3 to 4 times the rate of White children (8%). By high school, 40% of all NYC public high school students consume sugary drinks daily.</div>';
+
+      const groups = ["White", "Black", "Latino", "Asian / PI"];
+      Plotly.newPlot("demoChart", [
+        {
+          x: groups,
+          y: [8, 28, 31, 17],
+          name: "Children Ages 0–5 (2015)",
+          type: "bar",
+          marker: { color: "#38bdf8" },
+          text: ["8%", "28%", "31%", "17%*"],
+          textposition: "outside"
+        },
+        {
+          x: groups,
+          y: [20, 48, 41, 24],
+          name: "Children Ages 6–12 (2015)",
+          type: "bar",
+          marker: { color: "#2563eb" },
+          text: ["20%", "48%", "41%", "24%*"],
+          textposition: "outside"
+        },
+        {
+          x: groups,
+          y: [29, 47, 42, 31],
+          name: "Public High School Students (2015)",
+          type: "bar",
+          marker: { color: "#1e3a8a" },
+          text: ["29%", "47%", "42%", "31%"],
+          textposition: "outside"
+        }
+      ], {
+        barmode: "group",
+        margin: { t: 25, r: 20, b: 45, l: 50 },
+        yaxis: { title: "% Consuming 1+ Sugary Drink/Day", range: [0, 58], gridcolor: "#f1f5f9" },
+        legend: { orientation: "h", y: -0.2 }
+      }, { responsive: true });
+    }
+  }
+
+  boroughSelect.addEventListener("change", () => {
+    const selectedBorough = boroughSelect.value;
+    const filtered = selectedBorough === "ALL"
+      ? neighborhoodData
+      : neighborhoodData.filter(d => d.Borough === selectedBorough);
+    populateNeighborhoodDropdown(filtered);
+    updatePart1();
+  });
+  metricSelect.addEventListener("change", updatePart1);
+  neighborhoodSelect.addEventListener("change", updatePart1);
+  demoSelect.addEventListener("change", updateDemoChart);
+
+  populateNeighborhoodDropdown(neighborhoodData);
+  updatePart1();
+  renderCityTrend();
+  updateDemoChart();
+</script>
+</body>
+</html>
+Displaying nyc_health_dashboard-v4.html.
